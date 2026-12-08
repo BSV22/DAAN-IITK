@@ -47,12 +47,17 @@ service cloud.firestore {
       // Public placement form submissions are stored only as pending.
       allow create: if request.resource.data.status == 'pending'
         && !exists(/databases/$(database)/documents/deletedExperiences/$(id))
-        && request.resource.data.senior.name is string
-        && request.resource.data.senior.name.size() > 0
-        && request.resource.data.senior.gmail is string
-        && request.resource.data.senior.gmail.size() > 0
-        && request.resource.data.senior.mobile is string
-        && request.resource.data.senior.mobile.size() > 0
+        && (
+          (request.resource.data.senior.get('anonymous', false) == true
+            && !request.resource.data.senior.keys().hasAny(['name', 'gmail', 'mobile'])
+            && !request.resource.data.keys().hasAny(['authorEmail']))
+          || (request.resource.data.senior.name is string
+            && request.resource.data.senior.name.size() > 0
+            && request.resource.data.senior.gmail is string
+            && request.resource.data.senior.gmail.size() > 0
+            && request.resource.data.senior.mobile is string
+            && request.resource.data.senior.mobile.size() > 0)
+        )
         && request.resource.data.placement.company is string
         && request.resource.data.placement.company.size() > 0
         && request.resource.data.placement.company.size() <= 100;

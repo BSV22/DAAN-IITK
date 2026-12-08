@@ -173,7 +173,7 @@ function Submissions() {
 
       const headers = ['Name', 'Gmail', 'Mobile', 'Branch', 'Graduation year', 'Company', 'Role', 'Location', 'CTC', 'Offer type', 'Hiring mode', 'Experience overview', 'Interview rounds', 'Round details', 'Preparation plan', 'Resource links', 'Resource suggestions', 'Advice', 'Status', 'Submitted at']
       const values = uniqueRows.map((row) => [
-        row.senior?.name,
+        row.senior?.anonymous ? 'Anonymous' : row.senior?.name,
         row.senior?.gmail,
         row.senior?.mobile,
         row.senior?.branch,
@@ -314,8 +314,8 @@ function Submissions() {
                 </label>
                 <h3 className="font-semibold">{row.placement?.company} · {row.role}</h3>
                 <p className="mt-1 text-sm text-zinc-500">
-                  by {row.senior?.name || row.authorEmail || 'Unknown senior'}
-                  {row.senior?.name && row.senior?.gmail ? ` · ${row.senior.gmail}` : ''}
+                  by {row.senior?.anonymous ? 'Anonymous' : row.senior?.name || row.authorEmail || 'Unknown senior'}
+                  {!row.senior?.anonymous && row.senior?.name && row.senior?.gmail ? ` · ${row.senior.gmail}` : ''}
                   {' · '}{formatDate(row.createdAt)}
                 </p>
               </div>

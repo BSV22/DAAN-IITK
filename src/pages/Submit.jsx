@@ -4,7 +4,7 @@ import { db } from '../firebase'
 import { slugify } from '../utils'
 
 const initial = {
-  name: '', gmail: '', mobile: '', branchCategory: '', branchOther: '', graduationYear: '',
+  anonymous: false, name: '', gmail: '', mobile: '', branchCategory: '', branchOther: '', graduationYear: '',
   company: '', roleCategory: '', roleOther: '', location: '', ctc: '', cpiCutoff: '', offerType: 'Placement', hiringMode: 'On-campus',
   summary: '', rounds: '', roundDetails: '', preparation: '', resources: '', resourceSuggestions: '', advice: '', consent: false,
 }
@@ -26,19 +26,19 @@ export default function Submit() {
 
     const branch = form.branchCategory === 'Other' ? form.branchOther.trim() : form.branchCategory
     const role = form.roleCategory === 'Other' ? form.roleOther.trim() : form.roleCategory
-    if (!form.name.trim() || !form.gmail.trim() || !form.mobile.trim() || !branch || !form.graduationYear) {
-      setError('Name, Gmail, mobile number, branch, and graduation year are required.')
+    if ((!form.anonymous && (!form.name.trim() || !form.gmail.trim() || !form.mobile.trim())) || !branch || !form.graduationYear) {
+      setError(form.anonymous ? 'Branch and graduation year are required.' : 'Name, Gmail, mobile number, branch, and graduation year are required.')
       return
     }
     if (!role) {
       setError('Please choose a role or enter a custom role.')
       return
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.gmail)) {
+    if (!form.anonymous && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.gmail)) {
       setError('Enter a valid Gmail address.')
       return
     }
-    if (!/^[+()?\d][\d ()-]{7,14}$/.test(form.mobile)) {
+    if (!form.anonymous && !/^[+()?\d][\d ()-]{7,14}$/.test(form.mobile)) {
       setError('Enter a valid mobile number.')
       return
     }
@@ -69,7 +69,10 @@ export default function Submit() {
       status: 'pending',
       createdAt: new Date().toISOString(),
       senior: {
-        name: form.name.trim(), gmail: form.gmail.trim().toLowerCase(), mobile: form.mobile.trim(),
+        anonymous: form.anonymous,
+        ...(!form.anonymous ? {
+          name: form.name.trim(), gmail: form.gmail.trim().toLowerCase(), mobile: form.mobile.trim(),
+        } : {}),
         branch, branchCategory: form.branchCategory, graduationYear: form.graduationYear,
       },
       placement: {
@@ -100,7 +103,7 @@ export default function Submit() {
         const reference = await addDoc(collection(db, 'experiences'), {
           ...firestoreRecord,
           authorUid: 'public-form',
-          authorEmail: record.senior.gmail,
+          ...(!form.anonymous ? { authorEmail: record.senior.gmail } : {}),
           createdAt: serverTimestamp(),
         })
         record.id = reference.id
@@ -137,9 +140,15 @@ export default function Submit() {
       <form onSubmit={handleSubmit} className="mt-6 grid gap-8 lg:grid-cols-[0.75fr_1.25fr]">
         <aside className="h-fit lg:sticky lg:top-6">
           <Section title="1. Senior details">
-            <Field label="Full name" required><input className="input" name="name" value={form.name} onChange={update} placeholder="Your name" required /></Field>
-            <Field label="Gmail" required><input className="input" type="email" name="gmail" value={form.gmail} onChange={update} placeholder="name@gmail.com" required /></Field>
-            <Field label="Mobile number" required><input className="input" type="tel" name="mobile" value={form.mobile} onChange={update} placeholder="+91 XXXXX XXXXX" required /></Field>
+            <label className="flex items-start gap-3 text-sm leading-5">
+              <input className="mt-0.5 h-4 w-4" type="checkbox" name="anonymous" checked={form.anonymous} onChange={update} />
+              <span>Submit anonymously (your name, email, and mobile number won’t be collected).</span>
+            </label>
+            {!form.anonymous && <>
+              <Field label="Full name" required><input className="input" name="name" value={form.name} onChange={update} placeholder="Your name" required /></Field>
+              <Field label="Gmail" required><input className="input" type="email" name="gmail" value={form.gmail} onChange={update} placeholder="name@gmail.com" required /></Field>
+              <Field label="Mobile number" required><input className="input" type="tel" name="mobile" value={form.mobile} onChange={update} placeholder="+91 XXXXX XXXXX" required /></Field>
+            </>}
             <div className="grid grid-cols-2 gap-3">
               <Field label="Branch (open to)" required>
                 <select className="input" name="branchCategory" value={form.branchCategory} onChange={update} required>
