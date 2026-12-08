@@ -1,0 +1,21 @@
+# Dependencies and build output
+node_modules/
+dist/
+
+# Local environment variables
+.env
+.env.*
+!.env.example
+
+# Firebase local state
+.firebase/
+firebase-debug.log*
+
+# Editor and OS files
+.vscode/
+.DS_Store
+
+# Logs and backup files
+*.log
+*.backup
+irestore → Import/Export

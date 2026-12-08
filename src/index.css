@@ -1,0 +1,29 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body { @apply bg-white text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-brand dark:outline-brand-dark; }
+}
+@layer components {
+  .btn { @apply inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-medium disabled:opacity-50; }
+  .btn-primary { @apply btn bg-brand text-white hover:bg-blue-700; }
+  .btn-ghost { @apply btn border border-zinc-300 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900; }
+  .input { @apply w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500; }
+  .input option { @apply bg-white text-zinc-900 dark:bg-zinc-900 dark:text-zinc-100; }
+  .input:-webkit-autofill,
+  .input:-webkit-autofill:hover,
+  .input:-webkit-autofill:focus { -webkit-text-fill-color: #18181b; -webkit-box-shadow: 0 0 0 1000px #fff inset; }
+  @media (prefers-color-scheme: dark) {
+    .input:-webkit-autofill,
+    .input:-webkit-autofill:hover,
+    .input:-webkit-autofill:focus { -webkit-text-fill-color: #f4f4f5; -webkit-box-shadow: 0 0 0 1000px #18181b inset; }
+  }
+  .year-input::-webkit-inner-spin-button,
+  .year-input::-webkit-outer-spin-button { @apply appearance-none; margin: 0; }
+  .year-input { -moz-appearance: textfield; }
+  .cpi-input::-webkit-inner-spin-button,
+  .cpi-input::-webkit-outer-spin-button { @apply appearance-none; margin: 0; }
+  .cpi-input { -moz-appearance: textfield; }
+}

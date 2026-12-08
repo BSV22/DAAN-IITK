@@ -1,0 +1,73 @@
+rules_version = '2';
+
+// PlacementHub security rules.
+// The UI checks are for convenience only. These rules are the real gate and
+// are evaluated on every request, so removing an allowedUsers doc cuts access
+// immediately (new reads/writes fail; open listeners get a permission error).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() == 'bsvkrn.test@gmail.com';
+    }
+
+    function isCoAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/coAdmins/$(request.auth.token.email.lower()))
+        && get(/databases/$(database)/documents/coAdmins/$(request.auth.token.email.lower())).data.status == 'active';
+    }
+
+    function isAdmin() {
+      return isOwner() || isCoAdmin();
+    }
+
+    // ---------- co-admins ----------
+    match /coAdmins/{email} {
+      allow get: if isOwner() || (request.auth != null && email == request.auth.token.email.lower() && resource.data.status == 'active');
+      allow list: if isOwner();
+      allow create, update, delete: if isOwner();
+    }
+
+    match /coAdminRequests/{id} {
+      allow create: if request.resource.data.status == 'pending'
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.email is string
+        && request.resource.data.reason is string;
+      allow read, update, delete: if isOwner();
+    }
+
+    // ---------- experiences ----------
+    match /experiences/{id} {
+      // Approved posts are public; pending posts are visible to admins.
+      allow read: if resource.data.status == 'approved' || isAdmin();
+
+      // Public placement form submissions are stored only as pending.
+      allow create: if request.resource.data.status == 'pending'
+        && !exists(/databases/$(database)/documents/deletedExperiences/$(id))
+        && request.resource.data.senior.name is string
+        && request.resource.data.senior.name.size() > 0
+        && request.resource.data.senior.gmail is string
+        && request.resource.data.senior.gmail.size() > 0
+        && request.resource.data.senior.mobile is string
+        && request.resource.data.senior.mobile.size() > 0
+        && request.resource.data.placement.company is string
+        && request.resource.data.placement.company.size() > 0
+        && request.resource.data.placement.company.size() <= 100;
+
+      // Admins can review and delete submissions.
+      allow update: if isAdmin()
+        && request.resource.data.status in ['pending', 'approved', 'rejected'];
+      allow delete: if isAdmin();
+    }
+
+    // Tombstones stop delayed submissions from recreating permanently deleted IDs.
+    match /deletedExperiences/{id} {
+      allow create, update: if isAdmin();
+    }
+
+    // Everything else is denied by default.
+  }
+}
